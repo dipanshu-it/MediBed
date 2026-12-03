@@ -27,6 +27,9 @@
     <h2>Live bed status</h2>
     <div class="grid" id="beds"></div>
   </main>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.15.0/firebase-app-compat.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.15.0/firebase-database-compat.min.js"></script>
+  <script src="js/config.js"></script>
   <script src="js/db.js"></script>
   <script>
 const $ = id => document.getElementById(id);
@@ -46,11 +49,13 @@ function show() {
   $("beds").innerHTML = beds.map(b => `<div class="card ${b.status}"><b>${b.type} ${b.number}</b><br>${b.status}</div>`).join("");
 }
 
-$("form").onsubmit = e => {
+$("form").onsubmit = async e => {
   e.preventDefault();
   const name = $("patient").value.trim();
   if (!name) { $("msg").textContent = "Please enter the patient name."; return; }
-  const k = bookBed($("bed").value, name, $("phone").value);
+  let k;
+  try { k = await bookBed($("bed").value, name, $("phone").value); }
+  catch (err) { $("msg").textContent = "Could not save. Check your internet and database rules."; return; }
   $("msg").textContent = k ? `Booked! Your booking ID is ${k.id}. Please note it down.` : "Sorry, this bed was just taken.";
   if (k) $("form").reset();
   show();
