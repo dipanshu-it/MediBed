@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hospital Login | MediBed</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav>
+    <a class="brand" href="index.html">MediBed</a>
+    <a href="hospitals.html">Find Beds</a>
+    <a href="my-booking.html">My Booking</a>
+    <a href="hospital-login.html">Hospital Login</a>
+  </nav>
+  <main>
+    <h1>Hospital login</h1>
+    <form id="form" class="card">
+      <select id="hospital"></select>
+      <input id="pin" type="password" placeholder="PIN" required>
+      <button>Login</button>
+      <p class="msg" id="msg"></p>
+      <p class="note">Demo PIN: 1234. This is not real security.</p>
+    </form>
+  </main>
+  <script src="js/db.js"></script>
+  <script>
+const $ = id => document.getElementById(id);
+$("hospital").innerHTML = load().hospitals.map(h => `<option value="${h.id}">${h.name}</option>`).join("");
+$("form").onsubmit = e => {
+  e.preventDefault();
+  if ($("pin").value !== "1234") { $("msg").textContent = "Wrong PIN."; return; }
+  sessionStorage.setItem("hospitalId", $("hospital").value);
+  location.href = "dashboard.html";
+};
+  </script>
+</body>
+</html>

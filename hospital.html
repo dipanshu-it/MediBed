@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Book a Bed | MediBed</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav>
+    <a class="brand" href="index.html">MediBed</a>
+    <a href="hospitals.html">Find Beds</a>
+    <a href="my-booking.html">My Booking</a>
+    <a href="hospital-login.html">Hospital Login</a>
+  </nav>
+  <main>
+    <h1 id="name"></h1>
+    <form id="form" class="card">
+      <h2>Book a bed</h2>
+      <input id="patient" placeholder="Patient name" required>
+      <input id="phone" placeholder="10 digit mobile number" pattern="[0-9]{10}" required>
+      <select id="bed" required></select>
+      <button>Confirm booking</button>
+      <p class="msg" id="msg"></p>
+      <p class="note">Demo only: please do not enter real personal details.</p>
+    </form>
+    <h2>Live bed status</h2>
+    <div class="grid" id="beds"></div>
+  </main>
+  <script src="js/db.js"></script>
+  <script>
+const $ = id => document.getElementById(id);
+const hid = new URLSearchParams(location.search).get("id");
+
+function show() {
+  const data = load();
+  const h = data.hospitals.find(x => x.id === hid);
+  if (!h) { location.href = "hospitals.html"; return; }
+  $("name").textContent = h.name;
+  const beds = data.beds.filter(b => b.hospitalId === hid);
+  const chosen = $("bed").value;
+  const free = beds.filter(b => b.status === "available");
+  $("bed").innerHTML = '<option value="">Choose a free bed</option>' +
+    free.map(b => `<option value="${b.id}">${b.type} bed ${b.number}</option>`).join("");
+  if (free.some(b => b.id === chosen)) $("bed").value = chosen;
+  $("beds").innerHTML = beds.map(b => `<div class="card ${b.status}"><b>${b.type} ${b.number}</b><br>${b.status}</div>`).join("");
+}
+
+$("form").onsubmit = e => {
+  e.preventDefault();
+  const name = $("patient").value.trim();
+  if (!name) { $("msg").textContent = "Please enter the patient name."; return; }
+  const k = bookBed($("bed").value, name, $("phone").value);
+  $("msg").textContent = k ? `Booked! Your booking ID is ${k.id}. Please note it down.` : "Sorry, this bed was just taken.";
+  if (k) $("form").reset();
+  show();
+};
+window.addEventListener("storage", show);
+show();
+  </script>
+</body>
+</html>

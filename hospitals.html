@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Find Beds | MediBed</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav>
+    <a class="brand" href="index.html">MediBed</a>
+    <a href="hospitals.html">Find Beds</a>
+    <a href="my-booking.html">My Booking</a>
+    <a href="hospital-login.html">Hospital Login</a>
+  </nav>
+  <main>
+    <h1>Hospitals</h1>
+    <input id="search" placeholder="Search by name or area">
+    <select id="type"><option value="">All bed types</option><option>General</option><option>ICU</option><option>Private</option></select>
+    <button id="near">Sort by nearest</button>
+    <p class="msg" id="msg"></p>
+    <div class="grid" id="list"></div>
+  </main>
+  <script src="js/db.js"></script>
+  <script>
+let me = null;
+const $ = id => document.getElementById(id);
+
+function show() {
+  const data = load();
+  const text = $("search").value.toLowerCase(), type = $("type").value;
+  let list = data.hospitals.filter(h => (h.name + " " + h.area).toLowerCase().includes(text));
+  if (me) {
+    list.forEach(h => h.km = distanceKm(me.latitude, me.longitude, h.lat, h.lng));
+    list.sort((a, b) => a.km - b.km);
+  }
+  $("list").innerHTML = list.map(h => {
+    const free = data.beds.filter(b => b.hospitalId === h.id && b.status === "available" && (!type || b.type === type)).length;
+    return `<div class="card ${free ? "available" : "occupied"}">
+      <h3>${h.name}</h3>
+      <p>${h.area}${me ? " - " + h.km.toFixed(1) + " km" : ""}</p>
+      <p><b>${free}</b> ${type} beds free</p>
+      <a class="btn" href="hospital.html?id=${h.id}">View beds</a>
+    </div>`;
+  }).join("") || "<p>No hospital found.</p>";
+}
+
+$("search").oninput = show;
+$("type").onchange = show;
+$("near").onclick = () => {
+  if (!navigator.geolocation) { $("msg").textContent = "Location is not supported."; return; }
+  navigator.geolocation.getCurrentPosition(
+    pos => { me = pos.coords; $("msg").textContent = "Sorted by distance."; show(); },
+    () => $("msg").textContent = "Please allow location access.");
+};
+window.addEventListener("storage", show); // refresh when another tab changes data
+show();
+  </script>
+</body>
+</html>

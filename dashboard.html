@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard | MediBed</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav>
+    <a class="brand" href="index.html">MediBed</a>
+    <a href="hospitals.html">Find Beds</a>
+    <a href="my-booking.html">My Booking</a>
+    <a href="hospital-login.html">Hospital Login</a>
+  </nav>
+  <main>
+    <h1 id="name"></h1>
+    <p id="summary"></p>
+    <button class="grey" id="logout">Logout</button>
+    <h2>Beds</h2>
+    <div class="grid" id="beds"></div>
+  </main>
+  <script src="js/db.js"></script>
+  <script>
+const $ = id => document.getElementById(id);
+const hid = sessionStorage.getItem("hospitalId");
+if (!hid) location.href = "hospital-login.html";
+
+function show() {
+  const data = load();
+  const h = data.hospitals.find(x => x.id === hid);
+  if (!h) return;
+  $("name").textContent = h.name + " - Dashboard";
+  const beds = data.beds.filter(b => b.hospitalId === hid);
+  const count = s => beds.filter(b => b.status === s).length;
+  $("summary").textContent = `Available: ${count("available")} | Reserved: ${count("reserved")} | Occupied: ${count("occupied")}`;
+  $("beds").innerHTML = beds.map(b => {
+    const k = data.bookings.find(x => x.bedId === b.id && (x.status === "reserved" || x.status === "admitted"));
+    const btn = (action, label) => `<button data-bed="${b.id}" data-action="${action}">${label}</button>`;
+    let buttons = btn("admit", "Mark occupied");
+    if (b.status === "reserved") buttons = btn("admit", "Admit patient") + btn("cancel", "Cancel");
+    if (b.status === "occupied") buttons = btn("discharge", "Mark empty");
+    return `<div class="card ${b.status}"><b>${b.type} ${b.number}</b><br>${b.status}
+      ${k ? `<p>${k.id}: ${safe(k.patient)}<br>${safe(k.phone)}</p>` : ""}<div>${buttons}</div></div>`;
+  }).join("");
+}
+
+$("beds").onclick = e => {
+  const { bed, action } = e.target.dataset;
+  if (bed) { updateBed(bed, action); show(); }
+};
+$("logout").onclick = () => { sessionStorage.removeItem("hospitalId"); location.href = "hospital-login.html"; };
+window.addEventListener("storage", show);
+show();
+  </script>
+</body>
+</html>

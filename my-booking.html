@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Booking | MediBed</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav>
+    <a class="brand" href="index.html">MediBed</a>
+    <a href="hospitals.html">Find Beds</a>
+    <a href="my-booking.html">My Booking</a>
+    <a href="hospital-login.html">Hospital Login</a>
+  </nav>
+  <main>
+    <h1>My booking</h1>
+    <form id="form" class="card">
+      <input id="bid" placeholder="Booking ID (example BK123456)" required>
+      <input id="phone" placeholder="Mobile number used for booking" required>
+      <button>Check status</button>
+    </form>
+    <div id="result"></div>
+  </main>
+  <script src="js/db.js"></script>
+  <script>
+const $ = id => document.getElementById(id);
+
+function show() {
+  const data = load();
+  const k = data.bookings.find(x => x.id === $("bid").value.trim().toUpperCase() && x.phone === $("phone").value.trim());
+  if (!k) { $("result").innerHTML = '<p class="msg">No booking found.</p>'; return; }
+  const h = data.hospitals.find(x => x.id === k.hospitalId);
+  const b = data.beds.find(x => x.id === k.bedId);
+  $("result").innerHTML = `<div class="card">
+    <h3>${k.id}</h3><p>${safe(k.patient)}</p><p>${h.name}, ${b.type} bed ${b.number}</p>
+    <p>Status: <b>${k.status}</b></p>
+    ${k.status === "reserved" ? '<button class="grey" id="cancel">Cancel booking</button>' : ""}
+  </div>`;
+  if ($("cancel")) $("cancel").onclick = () => { updateBed(k.bedId, "cancel"); show(); };
+}
+$("form").onsubmit = e => { e.preventDefault(); show(); };
+  </script>
+</body>
+</html>

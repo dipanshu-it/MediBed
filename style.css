@@ -1,0 +1,18 @@
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,Segoe UI,Arial,sans-serif;background:#f3f7f9;color:#16303a;line-height:1.5}
+nav{background:#0b6e75;color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+nav a{color:#fff;text-decoration:none}
+nav .brand{font-weight:700;font-size:1.25rem;margin-right:auto}
+main{max-width:960px;margin:0 auto;padding:24px 16px}
+h1{margin-bottom:8px}h2{margin:24px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:16px}
+.card{background:#fff;border-radius:12px;padding:18px;box-shadow:0 2px 8px #0001}
+input,select,button,.btn{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #bcd}
+form input,form select{display:block;width:100%;margin-bottom:10px}
+button,.btn{background:#0b6e75;color:#fff;border:0;cursor:pointer;text-decoration:none;display:inline-block;margin:4px 4px 0 0}
+button.grey{background:#667}
+.available{border-left:8px solid #1a9c53}
+.reserved{border-left:8px solid #e5a100}
+.occupied{border-left:8px solid #d33a2c}
+.note{font-size:.85rem;color:#567;margin-top:12px}
+.msg{margin-top:12px;font-weight:600}
