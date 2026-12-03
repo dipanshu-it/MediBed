@@ -1,7 +1,8 @@
 // db.js : the "database" of the project. Every page reads and writes through this file.
-// Version 1 saves data in the browser (localStorage).
-// Version 2 will replace load() and save() with an online database.
-const KEY = "medibed-data-v2";
+// If js/config.js has your Firebase details, data is shared online between all devices.
+// If not, data is saved only in this browser (offline demo).
+// Hospital names are in this file. Only bed status and bookings are stored online.
+const KEY = "medibed-data-v3";
 
 function seed() {
   // Demo hospitals (not real). Coordinates are around Greater Noida.
@@ -34,44 +35,95 @@ function seed() {
       }
     }
   }
-  return { hospitals, beds, bookings: [] };
+  return { hospitals, beds };
+}
+
+const online = typeof firebaseConfig === "object" && firebaseConfig !== null && !!window.firebase;
+let cache = {};      // latest copy of the online data
+let dbRef = null;
+
+// Tells the page to draw itself again
+function refresh() { window.dispatchEvent(new Event("storage")); }
+
+function badge(text) {
+  let el = document.getElementById("badge");
+  if (!el) {
+    el = document.createElement("span");
+    el.id = "badge";
+    document.querySelector("nav").appendChild(el);
+  }
+  el.textContent = text;
+}
+
+if (online) {
+  firebase.initializeApp(firebaseConfig);
+  dbRef = firebase.database().ref("medibed");
+  badge("Connecting...");
+  dbRef.on("value",
+    snap => { cache = snap.val() || {}; badge("Online"); refresh(); },
+    () => badge("Database error: check rules"));
+  firebase.database().ref(".info/connected").on("value", s => { if (!s.val()) badge("Connecting..."); else badge("Online"); });
+} else {
+  badge("Offline demo");
+}
+
+function readState() {
+  return online ? cache : JSON.parse(localStorage.getItem(KEY) || "{}");
+}
+
+// Changes the data safely. edit(state) returns false if the change is not allowed.
+// Online, a transaction makes sure two people cannot book the same bed.
+async function change(edit) {
+  const apply = current => {
+    const state = JSON.parse(JSON.stringify(current || {}));
+    state.status = state.status || {};
+    state.bookings = state.bookings || {};
+    return edit(state) === false ? undefined : state;
+  };
+  if (online) {
+    const result = await dbRef.transaction(apply);
+    return result.committed;
+  }
+  const next = apply(readState());
+  if (!next) return false;
+  localStorage.setItem(KEY, JSON.stringify(next));
+  return true;
 }
 
 function load() {
-  const saved = localStorage.getItem(KEY);
-  if (saved) return JSON.parse(saved);
-  const data = seed();
-  save(data);
+  const data = seed(), state = readState();
+  data.beds.forEach(b => b.status = (state.status || {})[b.id] || "available");
+  data.bookings = Object.values(state.bookings || {});
   return data;
 }
 
-function save(data) { localStorage.setItem(KEY, JSON.stringify(data)); }
+const isActive = k => k.status === "reserved" || k.status === "admitted";
 
-function bookBed(bedId, patient, phone) {
-  const data = load();
-  const bed = data.beds.find(b => b.id === bedId);
-  if (!bed || bed.status !== "available") return null; // stops double booking
+async function bookBed(bedId, patient, phone) {
+  const bed = seed().beds.find(b => b.id === bedId);
+  if (!bed) return null;
   const booking = { id: "BK" + Date.now().toString().slice(-6), bedId, hospitalId: bed.hospitalId, patient, phone, status: "reserved" };
-  bed.status = "reserved";
-  data.bookings.push(booking);
-  save(data);
-  return booking;
+  const ok = await change(state => {
+    if (state.status[bedId] && state.status[bedId] !== "available") return false; // stops double booking
+    state.status[bedId] = "reserved";
+    state.bookings[booking.id] = booking;
+  });
+  return ok ? booking : null;
 }
 
-// action: "admit", "discharge" or "cancel"
-function updateBed(bedId, action) {
-  const data = load();
-  const bed = data.beds.find(b => b.id === bedId);
-  if (!bed) return;
-  const booking = data.bookings.find(k => k.bedId === bedId && (k.status === "reserved" || k.status === "admitted"));
-  if (action === "admit") {
-    bed.status = "occupied";
-    if (booking) booking.status = "admitted";
-  } else {
-    bed.status = "available";
-    if (booking) booking.status = action === "cancel" ? "cancelled" : "discharged";
-  }
-  save(data);
+// action: "admit", "discharge" or "cancel". bookingId is given when a patient cancels.
+function updateBed(bedId, action, bookingId) {
+  return change(state => {
+    const booking = Object.values(state.bookings).find(k => k.bedId === bedId && isActive(k));
+    if (bookingId && (!booking || booking.id !== bookingId || booking.status !== "reserved")) return false;
+    if (action === "admit") {
+      state.status[bedId] = "occupied";
+      if (booking) booking.status = "admitted";
+    } else {
+      state.status[bedId] = "available";
+      if (booking) booking.status = action === "cancel" ? "cancelled" : "discharged";
+    }
+  }).catch(() => alert("Could not save. Check your internet and database rules."));
 }
 
 // Distance in km between two points (Haversine formula)
