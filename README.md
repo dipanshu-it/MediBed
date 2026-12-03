@@ -7,7 +7,7 @@ Galgotias College of Engineering and Technology.
 Dipanshu Gupta, Aastha, Khushi Yadav, Isha Mishra, Komal Verma, Aryan Yadav
 
 ## Features
-- Search hospitals, filter by bed type, sort by distance
+- Search hospitals, filter by bed type, find the nearest on a map
 - Book a bed, check status, cancel
 - Hospital dashboard: admit patient, mark bed empty or occupied
 
@@ -20,4 +20,4 @@ Open `index.html` in a browser. Hospital demo PIN: 1234
 - Bed sensors are a proposed feature (report only), not implemented
 
 ## Tech
-HTML, CSS, JavaScript
+HTML, CSS, JavaScript, Leaflet, OpenStreetMap

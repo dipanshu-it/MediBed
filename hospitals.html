@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Find Beds | MediBed</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 </head>
 <body>
   <nav>
@@ -17,14 +18,51 @@
     <h1>Hospitals</h1>
     <input id="search" placeholder="Search by name or area">
     <select id="type"><option value="">All bed types</option><option>General</option><option>ICU</option><option>Private</option></select>
-    <button id="near">Sort by nearest</button>
+    <button id="near">Use my location</button>
+    <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/hospitals+near+me">Real hospitals on Google Maps</a>
     <p class="msg" id="msg"></p>
+    <p class="note">Allow location, or tap on the map to set where you are. All listed hospitals and bed numbers are demo data.</p>
+    <div id="map" style="height:360px;border-radius:12px;margin-top:12px;position:relative;z-index:0"></div>
     <div class="grid" id="list"></div>
   </main>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="js/db.js"></script>
   <script>
 let me = null;
 const $ = id => document.getElementById(id);
+
+// Map (Leaflet + OpenStreetMap, free, no API key)
+let map = null, pins = null, youPin = null;
+if (window.L) {
+  map = L.map("map").setView([28.51, 77.45], 11);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
+  pins = L.layerGroup().addTo(map);
+  map.on("click", e => setMe(e.latlng.lat, e.latlng.lng));
+} else {
+  $("map").textContent = "Map could not load. The list below still works.";
+}
+
+function setMe(latitude, longitude) {
+  me = { latitude, longitude };
+  $("msg").textContent = "Sorted by distance (straight line). Nearest is first.";
+  if (map) {
+    if (youPin) youPin.remove();
+    youPin = L.circleMarker([latitude, longitude], { radius: 10, color: "#1d4ed8", fillOpacity: 0.9 }).addTo(map).bindTooltip("You are here");
+    map.setView([latitude, longitude], 13);
+  }
+  show();
+}
+
+function drawPins(data, list, type) {
+  if (!map) return;
+  pins.clearLayers();
+  list.forEach(h => {
+    const free = data.beds.filter(b => b.hospitalId === h.id && b.status === "available" && (!type || b.type === type)).length;
+    L.circleMarker([h.lat, h.lng], { radius: 9, color: free ? "#1a9c53" : "#d33a2c", fillOpacity: 0.8 })
+      .bindPopup(`<b>${h.name}</b><br>${free} ${type} beds free<br><a href="hospital.html?id=${h.id}">View beds</a>`)
+      .addTo(pins);
+  });
+}
 
 function show() {
   const data = load();
@@ -34,6 +72,7 @@ function show() {
     list.forEach(h => h.km = distanceKm(me.latitude, me.longitude, h.lat, h.lng));
     list.sort((a, b) => a.km - b.km);
   }
+  drawPins(data, list, type);
   $("list").innerHTML = list.map(h => {
     const free = data.beds.filter(b => b.hospitalId === h.id && b.status === "available" && (!type || b.type === type)).length;
     return `<div class="card ${free ? "available" : "occupied"}">
@@ -50,8 +89,8 @@ $("type").onchange = show;
 $("near").onclick = () => {
   if (!navigator.geolocation) { $("msg").textContent = "Location is not supported."; return; }
   navigator.geolocation.getCurrentPosition(
-    pos => { me = pos.coords; $("msg").textContent = "Sorted by distance."; show(); },
-    () => $("msg").textContent = "Please allow location access.");
+    pos => setMe(pos.coords.latitude, pos.coords.longitude),
+    () => $("msg").textContent = "Location not available. Tap on the map instead.");
 };
 window.addEventListener("storage", show); // refresh when another tab changes data
 show();
