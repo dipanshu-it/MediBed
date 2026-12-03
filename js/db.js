@@ -1,14 +1,29 @@
 // db.js : the "database" of the project. Every page reads and writes through this file.
 // Version 1 saves data in the browser (localStorage).
 // Version 2 will replace load() and save() with an online database.
-const KEY = "medibed-data-v1";
+const KEY = "medibed-data-v2";
 
 function seed() {
   // Demo hospitals (not real). Coordinates are around Greater Noida.
   const list = [
-    { id: "h1", name: "Demo City Hospital", area: "Knowledge Park", lat: 28.4670, lng: 77.4910, General: 6, ICU: 2, Private: 3 },
-    { id: "h2", name: "Demo Care Centre", area: "Pari Chowk", lat: 28.4640, lng: 77.5110, General: 4, ICU: 3, Private: 2 },
-    { id: "h3", name: "Demo Life Hospital", area: "Alpha 1", lat: 28.4810, lng: 77.5130, General: 5, ICU: 1, Private: 2 }
+    { id: "h1", name: "Aarogya Hospital", area: "Knowledge Park", lat: 28.4670, lng: 77.4910, General: 6, ICU: 2, Private: 3 },
+    { id: "h2", name: "Sanjeevani Care Centre", area: "Pari Chowk", lat: 28.4640, lng: 77.5110, General: 4, ICU: 3, Private: 2 },
+    { id: "h3", name: "Jeevan Jyoti Hospital", area: "Alpha 1", lat: 28.4810, lng: 77.5130, General: 5, ICU: 1, Private: 2 },
+    { id: "h4", name: "Navjeevan Hospital", area: "Alpha 2", lat: 28.4880, lng: 77.5170, General: 4, ICU: 1, Private: 1 },
+    { id: "h5", name: "Sunrise Demo Hospital", area: "Beta 1", lat: 28.4760, lng: 77.5060, General: 6, ICU: 2, Private: 2 },
+    { id: "h6", name: "Green Valley Hospital", area: "Gamma 1", lat: 28.4890, lng: 77.5010, General: 5, ICU: 2, Private: 1 },
+    { id: "h7", name: "Lotus Care Hospital", area: "Delta 1", lat: 28.4950, lng: 77.5250, General: 3, ICU: 1, Private: 2 },
+    { id: "h8", name: "Shanti Health Centre", area: "Omega 1", lat: 28.4550, lng: 77.5190, General: 4, ICU: 1, Private: 1 },
+    { id: "h9", name: "Pragati Hospital", area: "Sigma 1", lat: 28.4890, lng: 77.5390, General: 5, ICU: 2, Private: 2 },
+    { id: "h10", name: "Sahara Wellness Hospital", area: "Kasna", lat: 28.4350, lng: 77.5330, General: 6, ICU: 1, Private: 1 },
+    { id: "h11", name: "Unity Demo Hospital", area: "Surajpur", lat: 28.5200, lng: 77.4900, General: 5, ICU: 2, Private: 2 },
+    { id: "h12", name: "Kiran Medical Centre", area: "Ecotech", lat: 28.4720, lng: 77.4550, General: 3, ICU: 1, Private: 1 },
+    { id: "h13", name: "Hope Multispeciality", area: "Gaur City", lat: 28.6060, lng: 77.4300, General: 8, ICU: 4, Private: 3 },
+    { id: "h14", name: "Nirmal Hospital", area: "Noida Extension", lat: 28.5800, lng: 77.4400, General: 6, ICU: 2, Private: 2 },
+    { id: "h15", name: "Amrit Care Hospital", area: "Noida Sector 62", lat: 28.6270, lng: 77.3650, General: 7, ICU: 3, Private: 3 },
+    { id: "h16", name: "Swasthya Hospital", area: "Noida Sector 18", lat: 28.5700, lng: 77.3260, General: 6, ICU: 3, Private: 2 },
+    { id: "h17", name: "Vishwas Hospital", area: "Noida Sector 137", lat: 28.5100, lng: 77.4070, General: 5, ICU: 2, Private: 2 },
+    { id: "h18", name: "Seva Health Hospital", area: "Dadri", lat: 28.5530, lng: 77.5540, General: 6, ICU: 1, Private: 1 }
   ];
   const hospitals = [], beds = [];
   for (const h of list) {
