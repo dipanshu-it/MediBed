@@ -3,6 +3,8 @@
 // If not, data is saved only in this browser (offline demo).
 // Hospital names are in this file. Only bed status and bookings are stored online.
 const KEY = "medibed-data-v3";
+const HOLD_MINUTES = 15; // change to 1 to show expiry quickly in a demo
+const TREATMENTS = ["Cardiac emergency", "Accident trauma", "General ICU"];
 
 function seed() {
   // Demo hospitals (not real). Coordinates are around Greater Noida.
@@ -28,7 +30,10 @@ function seed() {
   ];
   const hospitals = [], beds = [];
   for (const h of list) {
-    hospitals.push({ id: h.id, name: h.name, area: h.area, lat: h.lat, lng: h.lng });
+    // Demo treatment facilities. General ICU only where the hospital has ICU beds.
+    const n = Number(h.id.slice(1));
+    const treatments = TREATMENTS.filter((t, i) => i === 0 ? n % 2 === 1 : i === 1 ? n % 3 !== 1 : h.ICU > 0);
+    hospitals.push({ id: h.id, name: h.name, area: h.area, lat: h.lat, lng: h.lng, treatments });
     for (const type of ["General", "ICU", "Private"]) {
       for (let i = 1; i <= h[type]; i++) {
         beds.push({ id: `${h.id}-${type}-${i}`, hospitalId: h.id, type, number: i, status: "available" });
@@ -41,6 +46,28 @@ function seed() {
 const online = typeof firebaseConfig === "object" && firebaseConfig !== null && !!window.firebase;
 let cache = {};      // latest copy of the online data
 let dbRef = null;
+let clockOffset = 0; // corrects a device whose clock is wrong
+const now = () => Date.now() + clockOffset;
+
+// Releases reservations whose hold time is over. Returns true if anything changed.
+function expireOld(state) {
+  let changed = false;
+  Object.values(state.bookings || {}).forEach(k => {
+    if (k.status === "reserved" && k.expiresAt && k.expiresAt <= now()) {
+      k.status = "expired";
+      state.status = state.status || {};
+      state.status[k.bedId] = "available";
+      changed = true;
+    }
+  });
+  return changed;
+}
+
+// Time left on a hold, as minutes:seconds
+function timeLeft(expiresAt) {
+  const s = Math.max(0, Math.ceil((expiresAt - now()) / 1000));
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+}
 
 // Tells the page to draw itself again
 function refresh() { window.dispatchEvent(new Event("storage")); }
@@ -62,6 +89,7 @@ if (online) {
   dbRef.on("value",
     snap => { cache = snap.val() || {}; badge("Online"); refresh(); },
     () => badge("Database error: check rules"));
+  firebase.database().ref(".info/serverTimeOffset").on("value", s => clockOffset = Number(s.val()) || 0);
   firebase.database().ref(".info/connected").on("value", s => { if (!s.val()) badge("Connecting..."); else badge("Online"); });
 } else {
   badge("Offline demo");
@@ -78,6 +106,7 @@ async function change(edit) {
     const state = JSON.parse(JSON.stringify(current || {}));
     state.status = state.status || {};
     state.bookings = state.bookings || {};
+    expireOld(state);
     return edit(state) === false ? undefined : state;
   };
   if (online) {
@@ -91,7 +120,8 @@ async function change(edit) {
 }
 
 function load() {
-  const data = seed(), state = readState();
+  const data = seed(), state = JSON.parse(JSON.stringify(readState()));
+  expireOld(state);
   data.beds.forEach(b => b.status = (state.status || {})[b.id] || "available");
   data.bookings = Object.values(state.bookings || {});
   return data;
@@ -104,6 +134,7 @@ async function bookBed(bedId, patient, phone) {
   if (!bed) return null;
   const booking = { id: "BK" + Date.now().toString().slice(-6), bedId, hospitalId: bed.hospitalId, patient, phone, status: "reserved" };
   const ok = await change(state => {
+    booking.expiresAt = now() + HOLD_MINUTES * 60000;
     if (state.status[bedId] && state.status[bedId] !== "available") return false; // stops double booking
     state.status[bedId] = "reserved";
     state.bookings[booking.id] = booking;
@@ -125,6 +156,15 @@ function updateBed(bedId, action, bookingId) {
     }
   }).catch(() => alert("Could not save. Check your internet and database rules."));
 }
+
+// Updates countdowns every second and redraws pages when a hold ends
+let heldBefore = "";
+setInterval(() => {
+  document.querySelectorAll("[data-expires]").forEach(el => el.textContent = timeLeft(Number(el.dataset.expires)));
+  const held = load().bookings.filter(k => k.status === "reserved").map(k => k.id).join();
+  if (heldBefore && held !== heldBefore) refresh();
+  heldBefore = held;
+}, 1000);
 
 // Distance in km between two points (Haversine formula)
 function distanceKm(lat1, lng1, lat2, lng2) {
