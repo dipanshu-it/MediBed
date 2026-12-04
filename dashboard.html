@@ -44,7 +44,7 @@ function show() {
     if (b.status === "reserved") buttons = btn("admit", "Admit patient") + btn("cancel", "Cancel");
     if (b.status === "occupied") buttons = btn("discharge", "Mark empty");
     return `<div class="card ${b.status}"><b>${b.type} ${b.number}</b><br>${b.status}
-      ${k ? `<p>${k.id}: ${safe(k.patient)}<br>${safe(k.phone)}</p>` : ""}<div>${buttons}</div></div>`;
+      ${k ? `<p>${k.id}: ${safe(k.patient)}<br>${safe(k.phone)}${k.status === "reserved" && k.expiresAt ? `<br>Hold ends in <b data-expires="${k.expiresAt}">${timeLeft(k.expiresAt)}</b>` : ""}</p>` : ""}<div>${buttons}</div></div>`;
   }).join("");
 }
 

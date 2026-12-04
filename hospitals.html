@@ -18,6 +18,7 @@
     <h1>Hospitals</h1>
     <input id="search" placeholder="Search by name or area">
     <select id="type"><option value="">All bed types</option><option>General</option><option>ICU</option><option>Private</option></select>
+    <select id="treatment"><option value="">Any treatment</option><option>Cardiac emergency</option><option>Accident trauma</option><option>General ICU</option></select>
     <button id="near">Use my location</button>
     <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/hospitals+near+me">Real hospitals on Google Maps</a>
     <p class="msg" id="msg"></p>
@@ -70,7 +71,8 @@ function drawPins(data, list, type) {
 function show() {
   const data = load();
   const text = $("search").value.toLowerCase(), type = $("type").value;
-  let list = data.hospitals.filter(h => (h.name + " " + h.area).toLowerCase().includes(text));
+  const need = $("treatment").value;
+  let list = data.hospitals.filter(h => (h.name + " " + h.area).toLowerCase().includes(text) && (!need || h.treatments.includes(need)));
   if (me) {
     list.forEach(h => h.km = distanceKm(me.latitude, me.longitude, h.lat, h.lng));
     list.sort((a, b) => a.km - b.km);
@@ -82,6 +84,7 @@ function show() {
       <h3>${h.name}</h3>
       <p>${h.area}${me ? " - " + h.km.toFixed(1) + " km" : ""}</p>
       <p><b>${free}</b> ${type} beds free</p>
+      <p class="note">${h.treatments.join(", ")}</p>
       <a class="btn" href="hospital.html?id=${h.id}">View beds</a>
     </div>`;
   }).join("") || "<p>No hospital found.</p>";
@@ -89,6 +92,7 @@ function show() {
 
 $("search").oninput = show;
 $("type").onchange = show;
+$("treatment").onchange = show;
 $("near").onclick = () => {
   if (!navigator.geolocation) { $("msg").textContent = "Location is not supported."; return; }
   navigator.geolocation.getCurrentPosition(

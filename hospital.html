@@ -15,6 +15,7 @@
   </nav>
   <main>
     <h1 id="name"></h1>
+    <p id="treatments"></p>
     <form id="form" class="card">
       <h2>Book a bed</h2>
       <input id="patient" placeholder="Patient name" required>
@@ -40,6 +41,7 @@ function show() {
   const h = data.hospitals.find(x => x.id === hid);
   if (!h) { location.href = "hospitals.html"; return; }
   $("name").textContent = h.name;
+  $("treatments").textContent = "Treatments (demo): " + h.treatments.join(", ");
   const beds = data.beds.filter(b => b.hospitalId === hid);
   const chosen = $("bed").value;
   const free = beds.filter(b => b.status === "available");
@@ -56,7 +58,7 @@ $("form").onsubmit = async e => {
   let k;
   try { k = await bookBed($("bed").value, name, $("phone").value); }
   catch (err) { $("msg").textContent = "Could not save. Check your internet and database rules."; return; }
-  $("msg").textContent = k ? `Booked! Your booking ID is ${k.id}. Please note it down.` : "Sorry, this bed was just taken.";
+  $("msg").textContent = k ? `Booked! Your booking ID is ${k.id}. Please note it down. The bed is held for ${HOLD_MINUTES} minutes.` : "Sorry, this bed was just taken.";
   if (k) $("form").reset();
   show();
 };

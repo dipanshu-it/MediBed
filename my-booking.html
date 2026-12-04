@@ -38,6 +38,7 @@ function show() {
   $("result").innerHTML = `<div class="card">
     <h3>${k.id}</h3><p>${safe(k.patient)}</p><p>${h.name}, ${b.type} bed ${b.number}</p>
     <p>Status: <b>${k.status}</b></p>
+    ${k.status === "reserved" && k.expiresAt ? `<p>Reach the hospital within <b data-expires="${k.expiresAt}">${timeLeft(k.expiresAt)}</b></p>` : ""}
     ${k.status === "reserved" ? '<button class="grey" id="cancel">Cancel booking</button>' : ""}
   </div>`;
   if ($("cancel")) $("cancel").onclick = () => { updateBed(k.bedId, "cancel", k.id).then(show); };

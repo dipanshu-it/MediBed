@@ -8,7 +8,9 @@ Dipanshu Gupta, Aastha, Khushi Yadav, Isha Mishra, Komal Verma, Aryan Yadav
 
 ## Features
 - Search hospitals, filter by bed type, find the nearest on a map
+- Filter by treatment (cardiac, trauma, general ICU; demo data)
 - Book a bed, check status, cancel
+- Reservation held for 15 minutes, then released automatically
 - Hospital dashboard: admit patient, mark bed empty or occupied
 
 ## Run
