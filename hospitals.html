@@ -3,39 +3,42 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b6e75">
   <title>Find Beds | MediBed</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 </head>
 <body>
-  <nav>
-    <a class="brand" href="index.html">MediBed</a>
-    <a href="hospitals.html">Find Beds</a>
-    <a href="my-booking.html">My Booking</a>
-    <a href="hospital-login.html">Hospital Login</a>
-  </nav>
+  <nav></nav>
   <main>
-    <h1>Hospitals</h1>
-    <input id="search" placeholder="Search by name or area">
-    <select id="type"><option value="">All bed types</option><option>General</option><option>ICU</option><option>Private</option></select>
-    <select id="treatment"><option value="">Any treatment</option><option>Cardiac emergency</option><option>Accident trauma</option><option>General ICU</option></select>
-    <button id="near">Use my location</button>
-    <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/hospitals+near+me">Real hospitals on Google Maps</a>
-    <p class="msg" id="msg"></p>
-    <p class="note">Allow location, or tap on the map to set where you are. All listed hospitals and bed numbers are demo data.</p>
-    <div id="map" style="height:360px;border-radius:12px;margin-top:12px;position:relative;z-index:0"></div>
+    <h1>Find a hospital bed</h1>
+    <p class="sub">Filter, then tap <b>Use my location</b> or tap the map to see the nearest hospital first.</p>
+    <div class="card">
+      <div class="filters">
+        <div><label for="search">Search</label><input id="search" placeholder="Hospital name or area"></div>
+        <div><label for="type">Bed type</label><select id="type"><option value="">All bed types</option><option>General</option><option>ICU</option><option>Private</option></select></div>
+        <div><label for="treatment">Treatment</label><select id="treatment"><option value="">Any treatment</option><option>Cardiac emergency</option><option>Accident trauma</option><option>General ICU</option></select></div>
+        <button id="near">Use my location</button>
+      </div>
+      <p class="msg" id="msg" role="status"></p>
+      <div class="legend"><span><i class="dot" style="background:#1a9c53"></i>Beds free</span><span><i class="dot" style="background:#d33a2c"></i>Full</span><span><i class="dot" style="background:#2563eb"></i>You</span>
+      <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/hospitals+near+me">Real hospitals on Google Maps</a></div>
+    </div>
+    <div id="map" class="mapbox" aria-label="Map of hospitals"></div>
+    <p class="count" id="count"></p>
     <div class="grid" id="list"></div>
+    <p class="note">All hospitals, treatments and bed numbers are demo data. Distance is in a straight line, not by road.</p>
   </main>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.15.0/firebase-app-compat.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.15.0/firebase-database-compat.min.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/ui.js"></script>
   <script src="js/config.js"></script>
   <script src="js/db.js"></script>
   <script>
 let me = null;
 const $ = id => document.getElementById(id);
-
-// Map (Leaflet + OpenStreetMap, free, no API key)
 let map = null, pins = null, youPin = null;
 if (window.L) {
   map = L.map("map").setView([28.51, 77.45], 11);
@@ -45,10 +48,9 @@ if (window.L) {
 } else {
   $("map").textContent = "Map could not load. The list below still works.";
 }
-
 function setMe(latitude, longitude) {
   me = { latitude, longitude };
-  $("msg").textContent = "Sorted by distance (straight line). Nearest is first.";
+  $("msg").textContent = "Sorted by distance. The nearest hospital is first.";
   if (map) {
     if (youPin) youPin.remove();
     youPin = L.circleMarker([latitude, longitude], { radius: 10, color: "#1d4ed8", fillOpacity: 0.9 }).addTo(map).bindTooltip("You are here");
@@ -56,50 +58,55 @@ function setMe(latitude, longitude) {
   }
   show();
 }
-
+const freeOf = (data, h, type) => data.beds.filter(b => b.hospitalId === h.id && b.status === "available" && (!type || b.type === type)).length;
 function drawPins(data, list, type) {
   if (!map) return;
   pins.clearLayers();
   list.forEach(h => {
-    const free = data.beds.filter(b => b.hospitalId === h.id && b.status === "available" && (!type || b.type === type)).length;
+    const free = freeOf(data, h, type);
     L.circleMarker([h.lat, h.lng], { radius: 9, color: free ? "#1a9c53" : "#d33a2c", fillOpacity: 0.8 })
-      .bindPopup(`<b>${h.name}</b><br>${free} ${type} beds free<br><a href="hospital.html?id=${h.id}">View beds</a>`)
-      .addTo(pins);
+      .bindPopup(`<b>${h.name}</b><br>${free} ${type} beds free<br><a href="hospital.html?id=${h.id}">View beds</a>`).addTo(pins);
   });
 }
-
 function show() {
   const data = load();
-  const text = $("search").value.toLowerCase(), type = $("type").value;
-  const need = $("treatment").value;
+  const text = $("search").value.toLowerCase(), type = $("type").value, need = $("treatment").value;
   let list = data.hospitals.filter(h => (h.name + " " + h.area).toLowerCase().includes(text) && (!need || h.treatments.includes(need)));
   if (me) {
     list.forEach(h => h.km = distanceKm(me.latitude, me.longitude, h.lat, h.lng));
     list.sort((a, b) => a.km - b.km);
   }
   drawPins(data, list, type);
+  $("count").textContent = list.length + (list.length === 1 ? " hospital found" : " hospitals found");
   $("list").innerHTML = list.map(h => {
-    const free = data.beds.filter(b => b.hospitalId === h.id && b.status === "available" && (!type || b.type === type)).length;
-    return `<div class="card ${free ? "available" : "occupied"}">
-      <h3>${h.name}</h3>
-      <p>${h.area}${me ? " - " + h.km.toFixed(1) + " km" : ""}</p>
-      <p><b>${free}</b> ${type} beds free</p>
-      <p class="note">${h.treatments.join(", ")}</p>
-      <a class="btn" href="hospital.html?id=${h.id}">View beds</a>
-    </div>`;
-  }).join("") || "<p>No hospital found.</p>";
+    const free = freeOf(data, h, type);
+    const chips = ["General", "ICU", "Private"].map(t => {
+      const n = data.beds.filter(b => b.hospitalId === h.id && b.type === t && b.status === "available").length;
+      return `<span class="chip ${n ? "" : "none"}">${t}: ${n}</span>`;
+    }).join("");
+    return `<div class="hcard"><div class="pic">${hospImg(h.id, h.name)}${me ? `<span class="badge-km">${h.km.toFixed(1)} km</span>` : ""}<span class="badge-st${free ? "" : " full"}">${free ? "Beds free" : "Full"}</span></div><div class="bd">
+      <h3>${safe(h.name)}</h3><p class="area">${safe(h.area)}</p>
+      <div class="row"><span class="free ${free ? "" : "zero"}">${free} ${type ? type + " " : ""}beds free</span></div>
+      <div class="chips">${chips}</div>
+      <div class="tags">${h.treatments.map(t => `<span class="tagc">${safe(t)}</span>`).join("")}</div>
+      <a class="btn" href="hospital.html?id=${h.id}">View beds &amp; book</a>
+    </div></div>`;
+  }).join("") || '<div class="empty"><b>No hospital matches.</b><br>Try removing a filter.</div>';
 }
-
+const qs = new URLSearchParams(location.search);
+if (qs.get("q")) $("search").value = qs.get("q");
+if (qs.get("type")) $("type").value = qs.get("type");
 $("search").oninput = show;
 $("type").onchange = show;
 $("treatment").onchange = show;
 $("near").onclick = () => {
-  if (!navigator.geolocation) { $("msg").textContent = "Location is not supported."; return; }
+  if (!navigator.geolocation) { $("msg").textContent = "Location is not supported. Tap on the map instead."; return; }
+  $("msg").textContent = "Finding your location...";
   navigator.geolocation.getCurrentPosition(
     pos => setMe(pos.coords.latitude, pos.coords.longitude),
     () => $("msg").textContent = "Location not available. Tap on the map instead.");
 };
-window.addEventListener("storage", show); // refresh when another tab changes data
+window.addEventListener("storage", show);
 show();
   </script>
 </body>

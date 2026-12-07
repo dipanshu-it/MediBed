@@ -3,48 +3,56 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b6e75">
   <title>My Booking | MediBed</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <nav>
-    <a class="brand" href="index.html">MediBed</a>
-    <a href="hospitals.html">Find Beds</a>
-    <a href="my-booking.html">My Booking</a>
-    <a href="hospital-login.html">Hospital Login</a>
-  </nav>
+  <nav></nav>
   <main>
-    <h1>My booking</h1>
-    <form id="form" class="card">
-      <input id="bid" placeholder="Booking ID (example BK123456)" required>
-      <input id="phone" placeholder="Mobile number used for booking" required>
+    <h1>Track my booking</h1>
+    <p class="sub">Enter the booking ID you received and the mobile number used for booking.</p>
+    <form id="form" class="card centerbox" style="margin:0 0 16px;max-width:520px" novalidate>
+      <label for="bid">Booking ID</label>
+      <input id="bid" placeholder="Example: BK123456" autocomplete="off" required>
+      <label for="phone">Mobile number</label>
+      <input id="phone" placeholder="Mobile number used for booking" inputmode="numeric" autocomplete="off" required>
       <button>Check status</button>
     </form>
-    <div id="result"></div>
+    <div id="result" aria-live="polite"></div>
   </main>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.15.0/firebase-app-compat.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.15.0/firebase-database-compat.min.js"></script>
+  <script src="js/ui.js"></script>
   <script src="js/config.js"></script>
   <script src="js/db.js"></script>
   <script>
 const $ = id => document.getElementById(id);
-
+let searched = false;
 function show() {
+  if (!searched) return;
   const data = load();
   const k = data.bookings.find(x => x.id === $("bid").value.trim().toUpperCase() && x.phone === $("phone").value.trim());
-  if (!k) { $("result").innerHTML = '<p class="msg">No booking found.</p>'; return; }
+  if (!k) { $("result").innerHTML = '<div class="alert err" style="max-width:520px">No booking found. Check the ID and mobile number.</div>'; return; }
   const h = data.hospitals.find(x => x.id === k.hospitalId);
   const b = data.beds.find(x => x.id === k.bedId);
-  $("result").innerHTML = `<div class="card">
-    <h3>${k.id}</h3><p>${safe(k.patient)}</p><p>${h.name}, ${b.type} bed ${b.number}</p>
-    <p>Status: <b>${k.status}</b></p>
-    ${k.status === "reserved" && k.expiresAt ? `<p>Reach the hospital within <b data-expires="${k.expiresAt}">${timeLeft(k.expiresAt)}</b></p>` : ""}
-    ${k.status === "reserved" ? '<button class="grey" id="cancel">Cancel booking</button>' : ""}
+  const st = k.status;
+  const bad = st === "cancelled" || st === "expired";
+  const steps = [["Reserved", "done"], ["Admitted", st === "admitted" || st === "discharged" ? "done" : ""], ["Discharged", st === "discharged" ? "done" : ""]];
+  if (st === "reserved") steps[0][1] = "now"; else if (st === "admitted") steps[1][1] = "now";
+  const line = bad ? `<div class="alert err">This booking is ${st}. The bed was released.${st === "expired" ? " The 15 minute hold ended before admission." : ""}</div>`
+    : `<div class="timeline">${steps.map(([t, c]) => `<div class="tl ${c}"><i></i>${t}</div>`).join("")}</div>`;
+  $("result").innerHTML = `<div class="card ${st === "reserved" ? "reserved" : st === "admitted" ? "occupied" : ""}" style="max-width:520px">
+    <h3>Booking ${k.id} <span class="pill ${st}">${st}</span></h3>
+    ${line}
+    <div class="kv"><span>Patient</span><b>${safe(k.patient)}</b><span>Hospital</span><b>${safe(h.name)}</b><span>Bed</span><b>${b.type} bed ${b.number}</b></div>
+    ${st === "reserved" && k.expiresAt ? `<p class="note" style="margin-top:0">Reach the hospital within</p><p class="big-count" data-expires="${k.expiresAt}">${timeLeft(k.expiresAt)}</p>` : ""}
+    ${st === "reserved" ? '<button class="danger" id="cancel">Cancel booking</button>' : ""}
   </div>`;
-  if ($("cancel")) $("cancel").onclick = () => { updateBed(k.bedId, "cancel", k.id).then(show); };
+  if ($("cancel")) $("cancel").onclick = () => { if (confirm("Cancel this booking?")) updateBed(k.bedId, "cancel", k.id).then(() => { toast("Booking cancelled"); show(); }); };
 }
-$("form").onsubmit = e => { e.preventDefault(); show(); };
-window.addEventListener("storage", () => { if ($("bid").value && $("phone").value) show(); });
+$("form").onsubmit = e => { e.preventDefault(); searched = true; show(); };
+window.addEventListener("storage", show);
   </script>
 </body>
 </html>

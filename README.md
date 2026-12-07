@@ -13,6 +13,9 @@ Dipanshu Gupta, Aastha, Khushi Yadav, Isha Mishra, Komal Verma, Aryan Yadav
 - Reservation held for 15 minutes, then released automatically
 - Hospital dashboard: admit patient, mark bed empty or occupied
 
+## Design
+The interface was redesigned on 7 December 2026: home page with live numbers, clickable bed tiles, booking progress line, dashboard filters, responsive layout, keyboard focus and screen reader labels.
+
 ## Run
 Open `index.html` in a browser. Hospital demo PIN: 1234
 
@@ -24,3 +27,8 @@ Open `index.html` in a browser. Hospital demo PIN: 1234
 
 ## Tech
 HTML, CSS, JavaScript, Firebase, Leaflet, OpenStreetMap
+
+## Hospital photos (optional)
+Cards show a drawn hospital picture by default. To use real photos, add six JPG files named
+`hospital-1.jpg` ... `hospital-6.jpg` to an `img` folder next to index.html (use photos you are allowed to use,
+for example your own or free ones from Pexels / Unsplash / Wikimedia Commons). Hospitals reuse the six photos in turn.

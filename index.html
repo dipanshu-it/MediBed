@@ -3,21 +3,72 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b6e75">
   <title>Home | MediBed</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <nav>
-    <a class="brand" href="index.html">MediBed</a>
-    <a href="hospitals.html">Find Beds</a>
-    <a href="my-booking.html">My Booking</a>
-    <a href="hospital-login.html">Hospital Login</a>
-  </nav>
+  <nav></nav>
   <main>
-    <h1>Find and book a hospital bed</h1>
-    <p>Check free beds in nearby hospitals and reserve one in a few steps.</p>
-    <p><a class="btn" href="hospitals.html">Find Beds</a> <a class="btn" href="hospital-login.html">I am a Hospital</a></p>
-    <p class="note">College demo project. Hospitals shown are not real. For a medical emergency in India call 112.</p>
+    <section class="hero">
+      <div class="txt">
+        <span class="tag">&#10084; Healthcare made easy</span>
+        <h1>Find and book a <span>hospital bed</span></h1>
+        <p>Check free beds in nearby hospitals and reserve one in just a few steps. The bed is held for 15 minutes while you travel.</p>
+        <a class="btn big" href="hospitals.html">Find beds</a>
+        <a class="btn big ghost" href="hospital-login.html">I am a hospital</a>
+      </div>
+      <div class="art" id="art"><div class="quote">Better care.<br>A healthier tomorrow.</div></div>
+    </section>
+    <form class="searchbar" id="sf" action="hospitals.html">
+      <div><label for="q">Location or hospital</label><input id="q" name="q" placeholder="e.g. Knowledge Park, Noida"></div>
+      <div><label for="t">Bed type</label><select id="t" name="type"><option value="">All types</option><option>General</option><option>ICU</option><option>Private</option></select></div>
+      <button type="submit">Search beds</button>
+    </form>
+    <section class="stats" aria-label="Live numbers" style="margin-top:22px">
+      <div class="stat"><b id="s1">-</b><span>Hospitals listed</span></div>
+      <div class="stat"><b id="s2">-</b><span>Beds free right now</span></div>
+      <div class="stat"><b id="s3">-</b><span>Beds on hold</span></div>
+      <div class="stat"><b id="s4">15 min</b><span>Reservation hold</span></div>
+    </section>
+    <div class="sechead"><div><h2>Hospitals with free beds</h2><p class="sub" style="margin:0">Live from the database. Open Find Beds to sort by distance.</p></div><a href="hospitals.html">View all hospitals &rarr;</a></div>
+    <div class="grid" id="top"></div>
+    <div class="feat">
+      <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Real-time<br>availability</div>
+      <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Instant<br>booking</div>
+      <div><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Treatment-based<br>filter</div>
+      <div><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>15-minute<br>bed hold</div>
+    </div>
+    <h2>How it works</h2>
+    <div class="steps">
+      <div class="step"><h3>1. Search</h3><p>Allow location or tap the map. Filter by bed type and treatment. The nearest hospital comes first.</p></div>
+      <div class="step"><h3>2. Reserve</h3><p>Pick a free bed and enter the patient details. You get a booking ID and the bed is held for 15 minutes.</p></div>
+      <div class="step"><h3>3. Arrive</h3><p>Show the booking ID at the hospital. Staff admit the patient from their dashboard.</p></div>
+    </div>
+    <div class="emerg"><b>Emergency?</b> Call <b>112</b> first. This is a college demo and the hospitals shown are not real.</div>
   </main>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.15.0/firebase-app-compat.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.15.0/firebase-database-compat.min.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/db.js"></script>
+  <script>
+const $ = id => document.getElementById(id);
+$("art").insertAdjacentHTML("afterbegin", wardArt());
+function show() {
+  const d = load();
+  $("s1").textContent = d.hospitals.length;
+  $("s2").textContent = d.beds.filter(b => b.status === "available").length;
+  $("s3").textContent = d.beds.filter(b => b.status === "reserved").length;
+  const free = hh => d.beds.filter(b => b.hospitalId === hh.id && b.status === "available").length;
+  $("top").innerHTML = d.hospitals.slice().sort((a, b) => free(b) - free(a)).slice(0, 3).map(hh => {
+    const n = free(hh);
+    return `<div class="hcard"><div class="pic">${hospImg(hh.id, hh.name)}<span class="badge-st${n ? "" : " full"}">${n ? "Beds free" : "Full"}</span></div><div class="bd"><h3>${safe(hh.name)}</h3><p class="area">${safe(hh.area)}</p><div class="row"><span class="free${n ? "" : " zero"}">${n} beds available</span></div><div class="tags">${hh.treatments.map(t => `<span class="tagc">${safe(t)}</span>`).join("")}</div><a class="btn" href="hospital.html?id=${hh.id}">Book now &rarr;</a></div></div>`;
+  }).join("");
+}
+window.addEventListener("storage", show);
+show();
+  </script>
 </body>
 </html>
